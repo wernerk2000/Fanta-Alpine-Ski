@@ -1,5 +1,6 @@
 // Maluses by start number. DNF (out of the race): −10 up to bib 30, nothing from 31.
 // DNQ (not qualified for run 2, giant slalom and slalom): −10 up to bib 15, −5 from 16 to 30, nothing from 31.
+// First group in downhill and super-G: bibs 6-15.
 const FS = require('/home/claude/fantaski/src/core.js');
 const S0 = FS.view(FS.migrate(JSON.parse(require('fs').readFileSync('/home/claude/fantaski/build/state.json', 'utf8'))));
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
@@ -26,8 +27,21 @@ ok(nq(20, GSx, 1.5).v === -7.5, 'DNQ bib 20 in an event race: −7,5');
 ok(sc({ st: 'nq', bib: 25 }, DH).v === 0, 'no DNQ in downhill');
 // the other two, unchanged
 ok(sc({ rank: 16, bib: 4 }).mTop === -10 && sc({ rank: 7, bib: 33, r1: 1 }).mLead === -10 && sc({ rank: 18, bib: 7 }, DH).mTop === -10, 'first group out of the 15 and run-1 leader out of the 5: −10, as before');
+// first group in downhill and super-G (2026/27): the bibs 6-15 (the top 10 of the start list draw them), not the odd bibs 1-19
+const SGr = S0.races.find(r => r.t === 'SG' && r.g === 'M');
+const top = (bib, r, rank, LL) => sc({ rank: rank == null ? 20 : rank, bib: bib }, r || DH, 1, LL).mTop;
+ok(JSON.stringify(L.topGroupSpeed) === '[6,15]', 'default settings: speed first group 6-15');
+ok([6, 7, 9, 10, 12, 14, 15].every(b => top(b) === -10 && top(b, SGr) === -10), 'DH and SG: bibs 6 to 15, odd and even alike, 20th: −10');
+ok([1, 2, 3, 4, 5, 16, 17, 19, 20, 21, 30].every(b => top(b) === 0 && top(b, SGr) === 0), 'DH and SG: bibs 1-5 and from 16 on (odd 17 and 19 too) are not in the first group');
+ok(top(8, DH, 15) === 0 && top(8, DH, 16) === -10 && top(8, DH, 1) === 0, 'DH bib 8: 15th no malus, 16th −10');
+ok(sc({ st: 'nc', bib: 11, rank: 0 }, DH).mTop === -10 && sc({ st: 'nc', bib: 3, rank: 0 }, DH).mTop === 0, 'DH beyond the 30th: −10 with bib 11, nothing with bib 3');
+ok(top(4, GS, 20) === -10 && top(8, GS, 20) === 0, 'giant slalom unchanged: bibs 1-7');
+const noSpeed = Object.assign({}, L); delete noSpeed.topGroupSpeed;
+ok(top(10, DH, 20, noSpeed) === -10 && top(17, DH, 20, noSpeed) === 0, 'a league saved before follows the new rule');
+const speedOwn = Object.assign({}, L, { topGroupSpeed: [1, 10] });
+ok(top(3, DH, 20, speedOwn) === -10 && top(11, DH, 20, speedOwn) === 0 && top(11, DH, 20, Object.assign({}, L, { topGroupSpeed: [9, 3] })) === -10, 'the league can set its own range (an invalid one falls back to 6-15)');
 // settings
-const own = Object.assign({}, L, { malusOut: { dnf: [12, 8, 2], dnq: [6, 3, 1] } });
+const own =Object.assign({}, L, { malusOut: { dnf: [12, 8, 2], dnq: [6, 3, 1] } });
 ok(sc({ st: 'dnf', bib: 20 }, GS, 1, own).v === -8 && sc({ st: 'nq', bib: 40 }, GS, 1, own).v === -1, 'the league can set its own values');
 const old = Object.assign({}, L, { malusDnfLate: 5 }); delete old.malusOut;
 ok(sc({ st: 'dnf', bib: 40 }, GS, 1, old).v === 0 && sc({ st: 'nq', bib: 20 }, GS, 1, old).v === -5, 'a league saved with the older settings follows the new rule');

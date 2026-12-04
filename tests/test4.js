@@ -15,7 +15,7 @@ ok(sc({ rank: 15, bib: 5 }).malus === 0, 'first group 15th: no malus');
 ok(sc({ rank: 17, bib: 8 }).malus === 0, 'bib 8 is not first group');
 ok(sc({ rank: 0, bib: 3 }).v === -10, 'first group not qualified / outside the 30: −10');
 ok(sc({ rank: 0, bib: 0 }).v === 0, 'unplaced without bib: 0');
-ok(sc({ rank: 18, bib: 7 }, DH).malus === -10 && sc({ rank: 18, bib: 8 }, DH).malus === 0 && sc({ rank: 18, bib: 21 }, DH).malus === 0, 'speed first group = odd bibs up to 19');
+ok(sc({ rank: 18, bib: 7 }, DH).malus === -10 && sc({ rank: 18, bib: 8 }, DH).malus === -10 && sc({ rank: 18, bib: 5 }, DH).malus === 0 && sc({ rank: 18, bib: 17 }, DH).malus === 0 && sc({ rank: 18, bib: 21 }, DH).malus === 0, 'speed first group = bibs 6-15 (even ones too; 5 and 17 out)');
 ok(sc({ rank: 6, bib: 12, r1: 1 }).v === 40 - 10 && sc({ rank: 6, bib: 12, r1: 1 }).mLead === -10, 'run-1 leader 6th: 40 − 10');
 ok(sc({ rank: 5, bib: 12, r1: 1 }).malus === 0, 'run-1 leader 5th: no malus');
 ok(sc({ rank: 16, bib: 2, r1: 1 }).malus === -10, 'leader and first group 16th: one malus only (−10)');

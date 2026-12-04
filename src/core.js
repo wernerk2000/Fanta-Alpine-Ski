@@ -96,10 +96,17 @@ var FS = (function () {
     if (!w && !p) return { v: 0, k: null, n: 0 };
     return w >= p ? { v: w, k: 'w', n: sk.w } : { v: p, k: 'p', n: sk.p };
   }
-  // first seed group: bibs 1-7 in giant slalom and slalom; in downhill and super-G the top 10 of the start list choose the odd bibs 1-19
+  // first seed group: bibs 1-7 in giant slalom and slalom. In downhill and super-G (rule of 2026/27, FIS art. 9.3) the top 10
+  // of the start list draw the bibs 6-15; the 11th to 20th take 1-5 and 16-20 and are not in the group.
+  // (last season it was the odd bibs 1-19). League setting topGroupSpeed [from, to].
+  var TOP_SPEED = [6, 15];
+  function topSpeed(L) {
+    var g = L && L.topGroupSpeed;
+    return g && g.length === 2 && g[0] >= 1 && g[1] >= g[0] ? g : TOP_SPEED;
+  }
   function firstGroup(bib, race, L) {
     if (!bib) return false;
-    if (CAT[race.t] === 'V') return bib <= 19 && bib % 2 === 1;
+    if (CAT[race.t] === 'V') { var g = topSpeed(L); return bib >= g[0] && bib <= g[1]; }
     return bib <= ((L && L.topGroup) || 7);
   }
   // maluses by start number, in three bands: bibs 1-15, 16-30, from 31 (bibMid, bibLate).
@@ -556,7 +563,7 @@ var FS = (function () {
   return {
     PTS: PTS, CAT: CAT, DIDX: DIDX, GENDERS: GENDERS, clone: clone, rid: rid, r1: r1, romeTime: romeTime, weekKey: weekKey, lockOf: lockOf, startOf: startOf,
     giornate: giornate, cupPts: cupPts, scalePts: scalePts, fantaPts: fantaPts, bibBonus: bibBonus, bibGroup: bibGroup, TIERS: TIERS,
-    entry: entry, pack: pack, runBonus: runBonus, dnfMalus: dnfMalus, outMalus: outMalus, outBands: outBands, MALUS_OUT: MALUS_OUT, streakBonus: streakBonus, scoreOf: scoreOf, firstGroup: firstGroup, secs: secs, findBy: findBy, credits: credits, teamState: teamState, ownerNow: ownerNow, rosterAt: rosterAt,
+    entry: entry, pack: pack, runBonus: runBonus, dnfMalus: dnfMalus, outMalus: outMalus, outBands: outBands, MALUS_OUT: MALUS_OUT, streakBonus: streakBonus, scoreOf: scoreOf, firstGroup: firstGroup, topSpeed: topSpeed, secs: secs, findBy: findBy, credits: credits, teamState: teamState, ownerNow: ownerNow, rosterAt: rosterAt,
     canBuy: canBuy, checkLineup: checkLineup, apply: apply, applyAll: applyAll, applyOp: applyOp, migrate: migrate, view: view, LEAGUE_OPS: LEAGUE_OPS, compute: compute, norm: norm, words: words, parseResults: parseResults
   };
 })();

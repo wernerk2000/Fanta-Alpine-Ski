@@ -77,9 +77,18 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   ok((await league()).settings.perGender === 5, 'before the auction the organiser can set 5 men + 5 women');
   await click('#tab-regole');
   ok(/Ogni squadra ha 5 uomini e 5 donne/.test(await txt()), 'the rules follow: 5 + 5');
+  ok(/in discesa e superG i pettorali dal 6 al 15/.test(await txt()) && !/dispari fino al 19/.test(await txt()), 'the rules: speed first group = bibs 6 to 15');
   await click('#tab-gestione'); await click('[data-act="adm"][data-v="imp"]');
+  ok(await page.inputValue('#tsa') === '6' && await page.inputValue('#tsb') === '15', 'settings: speed first group 6 to 15');
+  await page.fill('#tsa', '5'); await page.fill('#tsb', '16');
   await page.selectOption('#spg', '6'); await click('[data-act="impsave"]'); await wait(120);
   ok((await league()).settings.perGender === 6, 'and back to 6 + 6');
+  ok(JSON.stringify((await league()).settings.topGroupSpeed) === '[5,16]', 'the speed first group range is saved');
+  await click('#tab-regole');
+  ok(/in discesa e superG i pettorali dal 5 al 16/.test(await txt()), 'the rules follow the range');
+  await click('#tab-gestione'); await click('[data-act="adm"][data-v="imp"]');
+  await page.fill('#tsa', '6'); await page.fill('#tsb', '15'); await click('[data-act="impsave"]'); await wait(120);
+  ok(JSON.stringify((await league()).settings.topGroupSpeed) === '[6,15]', 'and back to 6-15');
   await page.screenshot({ path: OUT + 'site_admin.png', fullPage: true });
 
   // 2. Nico: the username is unique; creating leagues locked; wrong code, right code, picks his team

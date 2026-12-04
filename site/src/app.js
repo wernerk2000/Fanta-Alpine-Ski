@@ -618,7 +618,7 @@
     var items = [];
     if (mid) items.push('Pettorale dal ' + ((L.bibMid || 15) + 1) + ' al ' + (L.bibLate || 30) + ' (in discesa e superG dal ' + ((L.bibMidSpeed || 20) + 1) + '): ' + mid + '.');
     if (late) items.push('Pettorale dal ' + ((L.bibLate || 30) + 1) + ' in su: ' + late + '.');
-    items.push('Della tabella vale solo il bonus più alto. In discesa e superG la soglia è più alta perché i primi 20 pettorali vanno ai primi 20 della lista di partenza: i primi 10 li scelgono tra i dispari fino al 19.');
+    items.push('Della tabella vale solo il bonus più alto. In discesa e superG la soglia è più alta perché i primi 20 pettorali vanno ai primi 20 della lista di partenza: i primi 10 sorteggiano dal 6 al 15, dall\'11° al 20° prendono l\'1–5 e il 16–20.');
     if (L.bibMaxQ) items.push('Il bonus vale solo per gli atleti con quotazione fino a ' + L.bibMaxQ + '.');
     return block('Bonus partenza', items);
   }
@@ -650,7 +650,7 @@
     var items = [], bd = FS.outBands(L, 'dnf'), bq = FS.outBands(L, 'dnq'), any = function (b) { return b.some(function (x) { return x > 0; }); };
     if (any(bd)) items.push('Uscita (DNF): caduta, squalifica o non ripartito nella 2ª manche. ' + bandText(bd, L).replace(/^./, function (c) { return c.toUpperCase(); }) + '.');
     if (any(bq)) items.push('Non qualificato per la 2ª manche (DNQ), in gigante e slalom: ' + bandText(bq, L) + '.');
-    if (L.malusTop) items.push('−' + fmt(L.malusTop) + ' se un atleta del primo gruppo chiude oltre il 15° posto o non si qualifica per la 2ª manche. Primo gruppo: in gigante e slalom i pettorali dall\'1 al ' + (L.topGroup || 7) + '; in discesa e superG i pettorali dispari fino al 19, che scelgono i primi 10 della lista di partenza.');
+    if (L.malusTop) items.push('−' + fmt(L.malusTop) + ' se un atleta del primo gruppo chiude oltre il 15° posto o non si qualifica per la 2ª manche. Primo gruppo: in gigante e slalom i pettorali dall\'1 al ' + (L.topGroup || 7) + '; in discesa e superG i pettorali dal ' + FS.topSpeed(L)[0] + ' al ' + FS.topSpeed(L)[1] + ' (nel 2026/27 li sorteggiano i primi 10 della lista di partenza; l\'1–5 e il 16–20 vanno a chi è dall\'11° al 20°).');
     if (L.malusLead) items.push('−' + fmt(L.malusLead) + ' se chi è primo dopo la 1ª manche non chiude nei primi 5 (gigante e slalom).');
     if (!items.length) return '';
     items.push('Per ogni atleta vale un solo malus, il più pesante, e chi esce prende solo quello dell\'uscita. Chi non prende il via non ha malus: entra la riserva.');
@@ -1156,7 +1156,7 @@
         return '<label class="field" for="' + f[0] + '"><span>' + f[1] + '</span><input id="' + f[0] + '" class="in" type="number" min="0" max="200" step="' + f[3] + '" value="' + (f[2] || 0) + '"></label>';
       }).join('') + '</div></div>' +
       '<div class="panel"><div class="lbl">Malus · punti tolti</div>' + bandIn('dnf', 'Uscita (DNF), per pettorale', L) + bandIn('dnq', 'Non qualificato per la 2ª manche (DNQ), per pettorale', L) + '<div class="grid2 gap">' +
-      [['mtp', 'Primo gruppo oltre il 15°', L.malusTop, 1], ['mld', 'Primo dopo la 1ª manche oltre il 5°', L.malusLead, 1], ['tgp', 'Primo gruppo in gigante e slalom: pettorali fino al', L.topGroup || 7, 1]].map(function (f) {
+      [['mtp', 'Primo gruppo oltre il 15°', L.malusTop, 1], ['mld', 'Primo dopo la 1ª manche oltre il 5°', L.malusLead, 1], ['tgp', 'Primo gruppo in gigante e slalom: pettorali fino al', L.topGroup || 7, 1], ['tsa', 'Primo gruppo in discesa e superG: dal pettorale', FS.topSpeed(L)[0], 1], ['tsb', 'Primo gruppo in discesa e superG: al pettorale', FS.topSpeed(L)[1], 1]].map(function (f) {
         return '<label class="field" for="' + f[0] + '"><span>' + f[1] + '</span><input id="' + f[0] + '" class="in" type="number" min="0" max="200" step="' + f[3] + '" value="' + (f[2] || 0) + '"></label>';
       }).join('') + '</div><p class="hint gap">Per ogni pettorale tieni il malus per l\'uscita almeno pari a quello per la mancata qualificazione: così qualificarsi non vale mai meno che uscire.</p></div>' +
       '<div class="acts"><button type="button" class="btn" data-act="impsave">Aggiorna impostazioni</button></div>' +
@@ -1531,10 +1531,11 @@
         var bn = parseInt(val('sbn'), 10), bqv = parseInt(val('bq'), 10), bib = { mid: {}, late: {} };
         [5, 3, 1].forEach(function (k) { var x = parseInt(val('bm' + k), 10); if (x > 0) bib.mid[k] = x; });
         [30, 15, 5, 3, 1].forEach(function (k) { var x = parseInt(val('bl' + k), 10); if (x > 0) bib.late[k] = x; });
+        var tsa = parseInt(val('tsa'), 10), tsb = parseInt(val('tsb'), 10), tsp = tsa >= 1 && tsb >= tsa && tsb <= 60 ? [tsa, tsb] : FS.topSpeed(S.league).slice();
         function bval(id, cur) { var x = Math.round(parseFloat(String(val(id)).replace(',', '.')) * 10) / 10; return x >= 0 && x <= 200 ? x : (cur || 0); }
         if (doOp({ k: 'set', f: { perGender: !S.purchases.length && npg >= 4 && npg <= 8 ? npg : (S.league.perGender || 6), budget: b >= 12 ? b : S.league.budget, refundPct: rf >= 0 && rf <= 100 ? rf : S.league.refundPct, name: val('sn').trim() || S.league.name, scale: val('ssc') === 'lin' ? 'lin' : 'fis', bonus30: bn >= 0 && bn <= 100 ? bn : (S.league.bonus30 || 0), bib: bib, bibMaxQ: bqv >= 0 ? bqv : 0, run2Best: bval('r2b', S.league.run2Best), run2Gain: bval('r2g', S.league.run2Gain), streakPod: bval('skp', S.league.streakPod), streakWin: bval('skw', S.league.streakWin),
           lockBefore: Math.min(600, Math.max(0, parseInt(val('slb'), 10) >= 0 ? parseInt(val('slb'), 10) : (S.league.lockBefore != null ? S.league.lockBefore : 60))),
-          malusOut: { dnf: [0, 1, 2].map(function (i) { return bval('modnf' + i, FS.outBands(S.league, 'dnf')[i]); }), dnq: [0, 1, 2].map(function (i) { return bval('modnq' + i, FS.outBands(S.league, 'dnq')[i]); }) }, malusTop: bval('mtp', S.league.malusTop), malusLead: bval('mld', S.league.malusLead), topGroup: Math.min(30, Math.max(1, parseInt(val('tgp'), 10) || S.league.topGroup || 7)) } })) { toast('Impostazioni aggiornate.'); render(); }
+          malusOut: { dnf: [0, 1, 2].map(function (i) { return bval('modnf' + i, FS.outBands(S.league, 'dnf')[i]); }), dnq: [0, 1, 2].map(function (i) { return bval('modnq' + i, FS.outBands(S.league, 'dnq')[i]); }) }, malusTop: bval('mtp', S.league.malusTop), malusLead: bval('mld', S.league.malusLead), topGroup: Math.min(30, Math.max(1, parseInt(val('tgp'), 10) || S.league.topGroup || 7)), topGroupSpeed: tsp } })) { toast('Impostazioni aggiornate.'); render(); }
         break;
       case 'lgopen': ui.lid = v; saveUi(); tmp.lu = null; tmp.rel = null; tmp.parsed = null; setView(); go('classifica'); break;
       case 'lgdel': tmp.lgdel = v; render(); break;

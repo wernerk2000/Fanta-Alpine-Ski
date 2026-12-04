@@ -506,7 +506,7 @@
     var items = [];
     if (mid) items.push('Pettorale dal ' + ((L.bibMid || 15) + 1) + ' al ' + (L.bibLate || 30) + ' (in discesa e superG dal ' + ((L.bibMidSpeed || 20) + 1) + '): ' + mid + '.');
     if (late) items.push('Pettorale dal ' + ((L.bibLate || 30) + 1) + ' in su: ' + late + '.');
-    items.push('Della tabella vale solo il bonus più alto. In discesa e superG la soglia è più alta perché i primi 20 pettorali vanno ai primi 20 della lista di partenza: i primi 10 li scelgono tra i dispari fino al 19.');
+    items.push('Della tabella vale solo il bonus più alto. In discesa e superG la soglia è più alta perché i primi 20 pettorali vanno ai primi 20 della lista di partenza: i primi 10 sorteggiano dal 6 al 15, dall\'11° al 20° prendono l\'1–5 e il 16–20.');
     if (L.bibMaxQ) items.push('Il bonus vale solo per gli atleti con quotazione fino a ' + L.bibMaxQ + '.');
     return block('Bonus partenza', items);
   }
@@ -538,7 +538,7 @@
     var items = [], bd = FS.outBands(L, 'dnf'), bq = FS.outBands(L, 'dnq'), any = function (b) { return b.some(function (x) { return x > 0; }); };
     if (any(bd)) items.push('Uscita (DNF): caduta, squalifica o non ripartito nella 2ª manche. ' + bandText(bd, L).replace(/^./, function (c) { return c.toUpperCase(); }) + '.');
     if (any(bq)) items.push('Non qualificato per la 2ª manche (DNQ), in gigante e slalom: ' + bandText(bq, L) + '.');
-    if (L.malusTop) items.push('−' + fmt(L.malusTop) + ' se un atleta del primo gruppo chiude oltre il 15° posto o non si qualifica per la 2ª manche. Primo gruppo: in gigante e slalom i pettorali dall\'1 al ' + (L.topGroup || 7) + '; in discesa e superG i pettorali dispari fino al 19, che scelgono i primi 10 della lista di partenza.');
+    if (L.malusTop) items.push('−' + fmt(L.malusTop) + ' se un atleta del primo gruppo chiude oltre il 15° posto o non si qualifica per la 2ª manche. Primo gruppo: in gigante e slalom i pettorali dall\'1 al ' + (L.topGroup || 7) + '; in discesa e superG i pettorali dal ' + FS.topSpeed(L)[0] + ' al ' + FS.topSpeed(L)[1] + ' (nel 2026/27 li sorteggiano i primi 10 della lista di partenza; l\'1–5 e il 16–20 vanno a chi è dall\'11° al 20°).');
     if (L.malusLead) items.push('−' + fmt(L.malusLead) + ' se chi è primo dopo la 1ª manche non chiude nei primi 5 (gigante e slalom).');
     if (!items.length) return '';
     items.push('Per ogni atleta vale un solo malus, il più pesante, e chi esce prende solo quello dell\'uscita. Chi non prende il via non ha malus: entra la riserva.');
