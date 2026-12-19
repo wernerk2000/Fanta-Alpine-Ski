@@ -8,6 +8,8 @@ var FS = (function () {
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function rid(p) { return (p || '') + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); }
   function r1(x) { return Math.round(x * 10) / 10; }
+  // points of one item of a race (after the race multiplier): whole numbers, a half rounded up (12,5 → 13; −7,5 → −7)
+  function rp(x) { return Math.round(r1(x)); }
 
   // ---- Europe/Rome time (EU summer time: last Sunday of March -> last Sunday of October, 01:00 UTC)
   function lastSundayUTC(y, m) {
@@ -134,24 +136,24 @@ var FS = (function () {
     var m = mult || 1, o = { base: 0, bBib: 0, bGain: 0, bBest: 0, bSer: 0, serK: null, serN: 0, bonus: 0, mDnf: 0, mDnq: 0, mTop: 0, mLead: 0, malus: 0, v: 0 };
     L = L || {};
     if (e.st === 'dnf') {
-      o.mDnf = r1(-outMalus('dnf', e.bib, L) * m);
+      o.mDnf = rp(-outMalus('dnf', e.bib, L) * m);
       o.malus = o.v = o.mDnf;
       return o;
     }
     if (cupPts(e.rank, race)) {
       var rb = runBonus(e, race, L), sb = streakBonus(sk, L);
-      o.base = r1((scalePts(e.rank, L) + (L.bonus30 || 0)) * m);
-      o.bBib = r1(bibBonus(e.rank, e.bib, race, L, q) * m);
-      o.bGain = r1(rb.gain * m);
-      o.bBest = r1(rb.best * m);
-      o.bSer = r1(sb.v * m); o.serK = sb.k; o.serN = sb.n;
+      o.base = rp((scalePts(e.rank, L) + (L.bonus30 || 0)) * m);
+      o.bBib = rp(bibBonus(e.rank, e.bib, race, L, q) * m);
+      o.bGain = rp(rb.gain * m);
+      o.bBest = rp(rb.best * m);
+      o.bSer = rp(sb.v * m); o.serK = sb.k; o.serN = sb.n;
       o.bonus = r1(o.bBib + o.bGain + o.bBest + o.bSer);
     }
     var top = L.malusTop && firstGroup(e.bib, race, L) && !(e.rank >= 1 && e.rank <= 15) ? L.malusTop : 0;
     var lead = L.malusLead && CAT[race.t] === 'T' && e.r1 === 1 && !(e.rank >= 1 && e.rank <= 5) ? L.malusLead : 0;
     var nq = e.st === 'nq' && CAT[race.t] === 'T' ? outMalus('dnq', e.bib, L) : 0;
-    if (nq && nq >= top && nq >= lead) o.mDnq = r1(-nq * m);
-    else if (top || lead) { if (top >= lead) o.mTop = r1(-top * m); else o.mLead = r1(-lead * m); }
+    if (nq && nq >= top && nq >= lead) o.mDnq = rp(-nq * m);
+    else if (top || lead) { if (top >= lead) o.mTop = rp(-top * m); else o.mLead = rp(-lead * m); }
     o.malus = r1(o.mTop + o.mLead + o.mDnq);
     o.v = r1(o.base + o.bonus + o.malus);
     return o;

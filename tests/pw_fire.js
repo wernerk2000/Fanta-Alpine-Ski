@@ -7,6 +7,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), path = require('path');
 const SP = '/tmp/claude-0/-home-claude/fc963d46-bd1f-52ac-bbc1-9c85f5597a3b/scratchpad/';
 const DIST = SP + 'dist_fire';
+const NRACES = JSON.parse(fs.readFileSync(DIST + '/data/races.json', 'utf8')).races.length;   // one lineup deadline per race in the calendar
 const FAKE = fs.readFileSync('/home/claude/fantaski/tests/fakefire.js');
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
@@ -79,8 +80,8 @@ async function flowA(browser) {
   await page.fill('#lgn', 'Ski Team Paganella'); await page.fill('#lgt', '7');
   await H.click('form[data-form="create"] button[type="submit"]'); await H.wait(500);
   D = await H.docs(); const lid = (await H.lids())[0]; const L0 = D['leagues/' + lid];
-  ok(L0 && L0.name === 'Ski Team Paganella' && Object.keys(L0.locks).length === 83 && D['codes/' + L0.code] && Object.keys(D).filter(k => k.startsWith('leagues/' + lid + '/teams/')).length === 7,
-    'league document with 83 deadlines, invite code and 7 teams');
+  ok(L0 && L0.name === 'Ski Team Paganella' && Object.keys(L0.locks).length === NRACES && D['codes/' + L0.code] && Object.keys(D).filter(k => k.startsWith('leagues/' + lid + '/teams/')).length === 7,
+    'league document with a deadline per race (' + NRACES + '), invite code and 7 teams');
   ok(D['leagues/' + lid + '/members/' + wUid].name === 'Werner', 'the organiser is a member under his username');
   ok(/Codice invito/.test(await H.txt()) && (await page.textContent('.codev')).trim() === L0.code, 'Gestione shows the code ' + L0.code);
   const code = L0.code;
@@ -268,7 +269,7 @@ async function flowB(browser) {
   ok(/7 squadre · 18 acquisti/.test(await H.txt()), 'import file read');
   await H.click('[data-act="impgo"][data-v="0"]'); await H.wait(800);
   let D = await H.docs(); const lid = (await H.lids())[0], L = D['leagues/' + lid];
-  ok(L && Object.keys(L.market).length === 18 && Object.keys(L.locks).length === 83, 'league document with 18 purchases and the deadlines');
+  ok(L && Object.keys(L.market).length === 18 && Object.keys(L.locks).length === NRACES, 'league document with 18 purchases and the deadlines');
   ok(D['leagues/' + lid + '/teams/t3'] && D['leagues/' + lid + '/pending/t3'].m01 && D['leagues/' + lid + '/races/m01/lineups/t3'], 'teams, lineups and their copies imported');
   await H.click('#tab-squadre'); await H.wait(200);
   ok(/Squadra Werner/.test(await page.textContent('.thead')), 'Werner sees Squadra Werner first');

@@ -23,7 +23,7 @@ ok(nq(16).v === -5 && nq(30, SL).v === -5, 'DNQ with bib 16 and 30: −5');
 ok(nq(31).v === 0 && nq(45).v === 0, 'DNQ with bib 31 and 45: no malus');
 ok(nq(0).v === 0, 'DNQ, bib unknown: no malus');
 ok(nq(3).v === -10 && nq(3).mDnq === -10 && nq(3).mTop === 0, 'first group (bib 3) not qualified: one malus, −10 (DNQ)');
-ok(nq(20, GSx, 1.5).v === -7.5, 'DNQ bib 20 in an event race: −7,5');
+ok(nq(20, GSx, 1.5).v === -7 && nq(20, GSx, 1.5).mDnq === -7, 'DNQ bib 20 in an event race: −7,5 rounded up to −7');
 ok(sc({ st: 'nq', bib: 25 }, DH).v === 0, 'no DNQ in downhill');
 // the other two, unchanged
 ok(sc({ rank: 16, bib: 4 }).mTop === -10 && sc({ rank: 7, bib: 33, r1: 1 }).mLead === -10 && sc({ rank: 18, bib: 7 }, DH).mTop === -10, 'first group out of the 15 and run-1 leader out of the 5: −10, as before');
@@ -60,3 +60,14 @@ ok(v('t1', 'm-marco-odermatt') === -10 && v('t1', 'm-loic-meillard') === 0, 'DNF
 ok(C.raceRes.m01.out['m-loic-meillard'].bib === 34 && it('t1').find(x => x.a === 'm-loic-meillard').bib === 34, 'the bib of the DNF is kept for the race page');
 ok(v('t2', 'm-alex-vinatzer') === -5 && v('t2', 'm-zan-kranjec') === -10 && it('t2').find(x => x.a === 'm-zan-kranjec').nq, 'DNQ: bib 18 −5, bib 12 −10, marked as not qualified');
 ok(C.T.t1.total === -10 && C.T.t2.total === -15, 'team totals −10 and −15');
+
+// half points: every item of a race is a whole number, a half rounded up
+const half = FS.scoreOf({ rank: 25, bib: 10, r1: 0, r2: 0 }, GSx, L, 5, null, 1.5);   // 25th = 6 pts × 1,5 = 9; 23rd = 8 × 1,5 = 12
+const odd = FS.scoreOf({ rank: 22, bib: 10, r1: 0, r2: 0 }, GSx, L, 5, null, 1.5);    // 22nd = 9 pts × 1,5 = 13,5 → 14
+ok(Number.isInteger(half.v) && odd.base === 14 && odd.v === 14, 'x1,5: 13,5 points become 14');
+let allInt = true;
+for (const m of [1, 1.5, 2, 1.25]) for (let rk = 1; rk <= 30; rk++) for (const bib of [3, 20, 40]) for (const r of [GS, SL, DH, GSx]) {
+  const o = FS.scoreOf({ rank: rk, bib: bib, r1: rk + 3, r2: 2 }, r, L, 5, { p: 2, w: 1 }, m);
+  if (![o.v, o.base, o.bonus, o.malus, o.bBib, o.bGain, o.bBest, o.bSer].every(Number.isInteger)) allInt = false;
+}
+ok(allInt, 'no half points anywhere, whatever the multiplier');
