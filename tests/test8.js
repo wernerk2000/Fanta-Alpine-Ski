@@ -71,3 +71,11 @@ for (const m of [1, 1.5, 2, 1.25]) for (let rk = 1; rk <= 30; rk++) for (const b
   if (![o.v, o.base, o.bonus, o.malus, o.bBib, o.bGain, o.bBest, o.bSer].every(Number.isInteger)) allInt = false;
 }
 ok(allInt, 'no half points anywhere, whatever the multiplier');
+
+// disqualified after the race (Val d'Isère SL 2026, Azzolin 2nd from 29th after run 1, run-2 time 2nd)
+const VL = [['a', 1, 2, 2, 3], ['z', 2, 32, 29, 2], ['m', 3, 11, 18, 1], ['h', 4, 9, 4, 5], ['t1', 5, 20, 7, 4], ['t2', 5, 21, 8, 6]];
+const DQ = FS.disqualify(VL, 'z');
+ok(DQ.length === 5 && !DQ.some(x => x[0] === 'z'), 'disqualify: out of the classification');
+ok(JSON.stringify(DQ.map(x => x[1])) === '[1,2,3,4,4]', 'disqualify: those behind move up one place (ties kept)');
+ok(JSON.stringify(DQ.map(x => x[4])) === '[2,1,4,3,5]' && JSON.stringify(DQ.map(x => x[3])) === '[2,18,4,7,8]', 'disqualify: run-2 time ranking moves up too, run-1 ranking unchanged');
+ok(VL[2][1] === 3 && JSON.stringify(FS.disqualify(VL, 'nobody')) === JSON.stringify(VL), 'disqualify: the input is not changed, an unknown athlete changes nothing');

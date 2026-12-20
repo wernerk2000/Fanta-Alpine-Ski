@@ -129,6 +129,19 @@ var FS = (function () {
     return bib > late ? b[2] : bib > mid ? b[1] : b[0];
   }
   function dnfMalus(bib, L) { return outMalus('dnf', bib, L); }
+  // an athlete disqualified after the race: out of the list; those ranked behind him move up one place, and the same
+  // in the run-2 time ranking (x[4]); the run-1 ranking (x[3]) is not touched (a disqualification in run 2)
+  function disqualify(list, aid) {
+    var d = null;
+    list.forEach(function (x) { if (x[0] === aid) d = x; });
+    if (!d) return list.slice();
+    return list.filter(function (x) { return x[0] !== aid; }).map(function (x) {
+      var y = x.slice();
+      if (d[1] && y[1] > d[1]) y[1]--;
+      if (d[4] && y[4] > d[4]) y[4]--;
+      return y;
+    });
+  }
   // full fanta score of one athlete in one race, multiplier included.
   // Bonuses need a finish in the points. Maluses: not finishing (and then nothing else), not qualifying for run 2
   // (st 'nq'), a first-group athlete outside the top 15, the run-1 leader outside the top 5; only the heaviest counts.
@@ -565,7 +578,7 @@ var FS = (function () {
   return {
     PTS: PTS, CAT: CAT, DIDX: DIDX, GENDERS: GENDERS, clone: clone, rid: rid, r1: r1, romeTime: romeTime, weekKey: weekKey, lockOf: lockOf, startOf: startOf,
     giornate: giornate, cupPts: cupPts, scalePts: scalePts, fantaPts: fantaPts, bibBonus: bibBonus, bibGroup: bibGroup, TIERS: TIERS,
-    entry: entry, pack: pack, runBonus: runBonus, dnfMalus: dnfMalus, outMalus: outMalus, outBands: outBands, MALUS_OUT: MALUS_OUT, streakBonus: streakBonus, scoreOf: scoreOf, firstGroup: firstGroup, topSpeed: topSpeed, secs: secs, findBy: findBy, credits: credits, teamState: teamState, ownerNow: ownerNow, rosterAt: rosterAt,
+    entry: entry, pack: pack, runBonus: runBonus, dnfMalus: dnfMalus, outMalus: outMalus, outBands: outBands, MALUS_OUT: MALUS_OUT, streakBonus: streakBonus, scoreOf: scoreOf, disqualify: disqualify, firstGroup: firstGroup, topSpeed: topSpeed, secs: secs, findBy: findBy, credits: credits, teamState: teamState, ownerNow: ownerNow, rosterAt: rosterAt,
     canBuy: canBuy, checkLineup: checkLineup, apply: apply, applyAll: applyAll, applyOp: applyOp, migrate: migrate, view: view, LEAGUE_OPS: LEAGUE_OPS, compute: compute, norm: norm, words: words, parseResults: parseResults
   };
 })();

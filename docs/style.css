@@ -302,3 +302,6 @@ button.pickrow:hover .tn { text-decoration: underline; text-underline-offset: 3p
 
 /* the PDF error line carries long addresses and the browser name: wrapped anywhere on a narrow phone */
 #pdferr { overflow-wrap: anywhere; word-break: break-word; }
+
+/* results editor: «Squalifica» and «Togli» side by side, wrapping on a narrow phone */
+.pacts { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }

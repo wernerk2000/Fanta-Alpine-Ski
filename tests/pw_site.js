@@ -186,6 +186,27 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   // Meillard 80 + best second run 10, Kristoffersen 60; Odermatt is the reserve and does not count
   ok(/1Squadra 3Nico150150/.test(t), 'Nico\'s team leads with 150 (Meillard 80+10, Kristoffersen 60)');
   ok(/Le coppe/.test(t) && /TecnicheSquadra 3150 pt/.test(await page.textContent('.cups')), 'Le coppe: Squadra 3 leads the technical cup');
+  // a disqualification after the race: Meillard (2nd) out, Kristoffersen moves up to 2nd
+  await click('#tab-gestione'); await click('[data-act="adm"][data-v="ris"]');
+  await page.selectOption('#rsel', 'm01'); await wait(80);
+  await click('[data-act="pdsq"][data-v="m-loic-meillard"]');
+  ok(/Squalifichi Lo[iï]c Meillard \(2°, pett\. 7\)\?/.test(await page.textContent('#dsqbox')), 'disqualify: asks first');
+  await click('[data-act="pdsqok"]');
+  ok(await page.inputValue('#pr-m-henrik-kristoffersen') === '2' && !(await page.$('#pr-m-loic-meillard')) && await page.inputValue('#p2-m-henrik-kristoffersen') === '2', 'disqualify: Kristoffersen 2nd, also 2nd run-2 time');
+  await click('[data-act="psave"]'); await wait(200);
+  const m01 = await page.evaluate(() => { const r = window.__mock.store.ovr.results.m01; return r && r.json ? JSON.parse(r.json) : null; });
+  ok(m01 && m01.list.length === 2 && JSON.stringify(m01.dnf) === '[["m-loic-meillard",7]]', 'disqualify: saved, Meillard out with bib 7');
+  await click('#tab-classifica'); await wait(80);
+  ok(/1Squadra 3Nico7171/.test(await txt()), 'Nico\'s team now 71 (Meillard out −10, Kristoffersen 2nd 80 + 1 place gained on run 1)');
+  // back to the real results for the rest of the test
+  await click('#tab-gestione'); await click('[data-act="adm"][data-v="ris"]');
+  await page.selectOption('#rsel', 'm01');
+  await page.fill('#rpaste', `1 3 512269 ODERMATT Marco 1997 SUI 1:07.12 1:08.21 2:15.33 100
+2 7 512182 MEILLARD Loic 1996 SUI 1:07.40 1:08.10 2:15.50 +0.17 80
+3 9 422304 KRISTOFFERSEN Henrik 1994 NOR 1:07.50 1:08.30 2:15.80 +0.47 60`);
+  await click('[data-act="parse"]'); await click('[data-act="psave"]'); await wait(200);
+  await click('#tab-classifica'); await wait(80);
+  ok(/1Squadra 3Nico150150/.test(await txt()), 'and back to 150');
   await click('[data-act="cl"][data-v="V"]'); await wait(60);
   ok(/Coppa delle veloci/.test(await txt()) && /Nessuna gara ancora corsa\. Si parte .* con (la discesa|il superG)\./.test(await txt()), 'speed standings: none yet, the first speed race named');
   await click('[data-act="cl"][data-v="gen"]');

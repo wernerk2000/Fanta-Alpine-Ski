@@ -857,12 +857,19 @@
       if (L.run2Best && !rows.some(function (x) { return x[4] === 1; })) h += '<p class="why">Manca il miglior tempo di 2ª manche: scrivi 1 in «Tempo 2ª» di chi l\'ha fatto.</p>';
       h += '<p class="hint">«Dopo la 1ª» è la posizione dopo la prima manche, «Tempo 2ª» la posizione nel tempo della seconda manche: 1 è il miglior tempo.</p>';
     }
+    var dq = tmp.dsq && P.list.filter(function (x) { return x[0] === tmp.dsq; })[0];
+    if (dq) {
+      var dqa = ath(dq[0]), dqn = esc(dqa ? dqa.n : dq[0]);
+      h += '<div class="confirm" id="dsqbox"><span>Squalifichi ' + dqn + ' (' + dq[1] + '°' + (dq[2] ? ', pett. ' + dq[2] : '') + ')? Esce dalla classifica come uscito e chi era dietro di lui sale di un posto' +
+        (runB && dq[4] ? ', anche nel tempo della 2ª manche' : '') + '. Poi premi «Usa questi risultati».</span>' +
+        '<button type="button" class="btn red" data-act="pdsqok" data-v="' + esc(dq[0]) + '">Squalifica</button><button type="button" class="btn ghost" data-act="pdsqno">Annulla</button></div>';
+    }
     if (rows.length) h += '<div class="prev prevh small muted"><span>Pos.</span><span>Atleta</span><span>Pett.</span><span></span></div>';
     h += rows.map(function (x) {
       var a = ath(x[0]), id = esc(x[0]);
       return '<div class="prev">' + numIn('pr-' + x[0], 'prank', x[0], x[1], 99, 'Posizione') + '<span>' + esc(a ? a.n : x[0]) + ' <span class="nat">' + esc(a ? a.c : '') + '</span>' +
         (ro[x[0]] ? ' <span class="own">' + esc(ro[x[0]]) + '</span>' : '') + '</span>' + numIn('pb-' + x[0], 'pbib', x[0], x[2], 999, 'Pettorale') +
-        '<button type="button" class="mini" data-act="prm" data-v="' + id + '">Togli</button>' +
+        '<span class="pacts"><button type="button" class="mini" data-act="pdsq" data-v="' + id + '">Squalifica</button><button type="button" class="mini" data-act="prm" data-v="' + id + '">Togli</button></span>' +
         (runB ? '<div class="prev2"><label for="p1-' + id + '">Dopo la 1ª</label>' + numIn('p1-' + x[0], 'pr1', x[0], x[3], 99, 'Posizione dopo la prima manche') +
           '<label for="p2-' + id + '">Tempo 2ª</label>' + numIn('p2-' + x[0], 'pr2', x[0], x[4], 99, 'Posizione nel tempo della seconda manche') + '</div>' : '') + '</div>';
     }).join('');
@@ -1470,6 +1477,21 @@
         if (tmp.parsed) { var sp = v.split('|'); tmp.parsed.st[sp[0]] = sp[1]; render(); }
         break;
       case 'prm': if (tmp.parsed) { tmp.parsed.list = tmp.parsed.list.filter(function (x) { return x[0] !== v; }); render(); } break;
+      case 'pdsq': tmp.dsq = v; render(); var db0 = D.getElementById('dsqbox'); if (db0 && db0.scrollIntoView) db0.scrollIntoView({ block: 'center' }); break;
+      case 'pdsqno': tmp.dsq = null; render(); break;
+      case 'pdsqok':
+        // disqualified after the race (e.g. a straddle seen on video): out of the classification as DNF with his bib,
+        // whoever was behind him moves up one place, and so in the run-2 time ranking; the run-1 ranking stays as it was
+        if (tmp.parsed) {
+          var dx = tmp.parsed.list.filter(function (x) { return x[0] === v; })[0];
+          if (dx) {
+            tmp.parsed.list = FS.disqualify(tmp.parsed.list, v);
+            tmp.parsed.st[v] = 'dnf'; if (dx[2]) tmp.parsed.nb[v] = dx[2];
+            var dn = ath(v); toast((dn ? dn.n : 'Atleta') + ' squalificato: controlla e premi «Usa questi risultati».');
+          }
+        }
+        tmp.dsq = null; render();
+        break;
       case 'padd':
         var pid = val('padd'), rk = parseInt(val('paddr'), 10);
         if (!pid || !(rk >= 1 && rk <= 99)) { toast('Scegli un atleta e una posizione da 1 a 99.'); break; }
@@ -1639,7 +1661,7 @@
       if (pa) pa.then(function (ok) { if (ok) toast(who ? (tm2 ? tm2.name : 'La squadra') + ' adesso è di ' + who.name + '.' : (tm2 ? tm2.name : 'La squadra') + ' adesso è libera.'); render(); });
       else render();
     }
-    else if (c === 'rsel') { tmp.rr = el.value; tmp.parsed = null; tmp.paste = ''; tmp.pdfErr = ''; render(); }
+    else if (c === 'rsel') { tmp.rr = el.value; tmp.parsed = null; tmp.dsq = null; tmp.paste = ''; tmp.pdfErr = ''; render(); }
     // the FIS results PDF: read in the browser, the race chosen from its heading, then the same preview as pasted text
     else if (c === 'rpdf') {
       var pf = el.files && el.files[0];
